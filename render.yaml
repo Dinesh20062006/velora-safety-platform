@@ -1,0 +1,292 @@
+# ==============================================================================
+# VELORA Render Blueprint (Free Tier, No Credit Card Required)
+# Pair with TiDB Cloud Starter (MySQL) + Vercel (Frontend).
+#
+# Important Free-Tier Limits:
+# - Render Free Tier provides 750 total free instance hours/month per workspace,
+#   512 MB RAM / 0.1 CPU per service, and spins down services after 15 min idle.
+# - Running all 10 services simultaneously burns 750 hrs faster when active;
+#   ephemeral container disk (uploads/) resets on service spin-down/redeploy.
+# ==============================================================================
+
+envVarGroups:
+  - name: velora-shared-env
+    envVars:
+      - key: DB_URL
+        sync: false   # e.g. jdbc:mysql://<tidb-host>:4000/velora_db?sslMode=VERIFY_IDENTITY&useSSL=true&enabledTLSProtocols=TLSv1.2,TLSv1.3
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false   # e.g. https://velora-safety-platform.vercel.app
+      - key: PUBLIC_GATEWAY_URL
+        sync: false   # e.g. https://velora-api-gateway-xxxx.onrender.com
+      - key: VELORA_ENFORCE_JWT
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+
+services:
+  - type: web
+    name: velora-ml-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-ml-service/Dockerfile
+    dockerContext: ./velora-ml-service
+    healthCheckPath: /
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: PORT
+        value: "8000"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+  - type: web
+    name: velora-auth-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-auth-service/Dockerfile
+    dockerContext: ./velora-backend/velora-auth-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8081"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-user-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-user-service/Dockerfile
+    dockerContext: ./velora-backend/velora-user-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8082"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-safety-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-safety-service/Dockerfile
+    dockerContext: ./velora-backend/velora-safety-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8083"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-ai-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-ai-service/Dockerfile
+    dockerContext: ./velora-backend/velora-ai-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8084"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-notification-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-notification-service/Dockerfile
+    dockerContext: ./velora-backend/velora-notification-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8085"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-complient-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-complient-service/Dockerfile
+    dockerContext: ./velora-backend/velora-complient-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8088"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+
+  - type: web
+    name: velora-police-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-police-service/Dockerfile
+    dockerContext: ./velora-backend/velora-police-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8086"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+      - key: SAFETY_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-safety-service
+          property: hostport
+      - key: COMPLAINT_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-complient-service
+          property: hostport
+
+  - type: web
+    name: velora-admin-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-admin-service/Dockerfile
+    dockerContext: ./velora-backend/velora-admin-service
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8087"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
+      - key: AUTH_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-auth-service
+          property: hostport
+      - key: USER_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-user-service
+          property: hostport
+      - key: SAFETY_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-safety-service
+          property: hostport
+      - key: NOTIFICATION_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-notification-service
+          property: hostport
+      - key: POLICE_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-police-service
+          property: hostport
+      - key: ML_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-ml-service
+          property: hostport
+
+  - type: web
+    name: velora-api-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./velora-backend/velora-api-gateway/Dockerfile
+    dockerContext: ./velora-backend/velora-api-gateway
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: velora-shared-env
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8080"
+      - key: JAVA_OPTS
+        value: "-XX:+UseContainerSupport -Xms96m -Xmx320m -XX:MaxMetaspaceSize=112m"
+      - key: AUTH_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-auth-service
+          property: hostport
+      - key: USER_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-user-service
+          property: hostport
+      - key: SAFETY_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-safety-service
+          property: hostport
+      - key: AI_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-ai-service
+          property: hostport
+      - key: NOTIFICATION_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-notification-service
+          property: hostport
+      - key: POLICE_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-police-service
+          property: hostport
+      - key: ADMIN_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-admin-service
+          property: hostport
+      - key: COMPLAINT_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-complient-service
+          property: hostport
+      - key: ML_SERVICE_HOSTPORT
+        fromService:
+          type: web
+          name: velora-ml-service
+          property: hostport

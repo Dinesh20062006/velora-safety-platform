@@ -1,10 +1,53 @@
 # VELORA – Complete Free Cloud Deployment Guide
 
-This guide walks through deploying the complete **VELORA** platform online so anyone can access it from a single public HTTPS URL with zero dependency on your laptop.
+This guide covers two complete free cloud paths so anyone can access VELORA from a single public HTTPS URL with zero dependency on your laptop:
+* **Option A (Single Cloud VM + Docker Compose):** Best for 24/7 uptime with no sleep (Oracle Cloud Always Free or Azure for Students VM).
+* **Option B (No Credit Card Required — Vercel + TiDB Cloud Starter + Render):** Zero card needed, using managed MySQL (`TiDB Cloud`) + `Render` Blueprint + `Vercel`.
 
 ---
 
-## 1. Final Production Architecture
+## Option B: Free Deployment Without Any Credit Card (Vercel + TiDB Cloud + Render)
+
+### Step 1: Create Free Cloud MySQL Database (TiDB Cloud Starter)
+1. Sign up at **https://tidbcloud.com** (no credit card required).
+2. Click **Create Cluster** → choose **Starter (Free)** (`5 GiB` storage, `50M RUs/month`), select region **Singapore (ap-southeast-1)** (matches `render.yaml` region for low latency).
+3. Click **Connect** → choose **Java / JDBC**, generate a password, and create database `velora_db`.
+4. Note your JDBC URL (in the form `jdbc:mysql://<HOST>:4000/velora_db?sslMode=VERIFY_IDENTITY&useSSL=true&enabledTLSProtocols=TLSv1.2,TLSv1.3`), username, and password.
+
+### Step 2: Deploy Backend + ML on Render via Blueprint (`render.yaml`)
+1. Push your latest code (`render.yaml` + updated `application-prod.properties`) to GitHub:
+   ```powershell
+   git add .
+   git commit -m "Add Render Blueprint and production configurations"
+   git push origin main
+   ```
+2. Sign up / sign in at **https://dashboard.render.com** with GitHub (no credit card required).
+3. Click **New + → Blueprint** → connect `Dinesh20062006/velora-safety-platform` → `render.yaml` is detected automatically.
+4. In the shared environment group **`velora-shared-env`**, enter:
+   * `DB_URL` = your TiDB Cloud JDBC URL
+   * `DB_USERNAME` = your TiDB Cloud username
+   * `DB_PASSWORD` = your TiDB Cloud password
+   * `CORS_ALLOWED_ORIGINS` = `https://velora-safety-platform.vercel.app` *(update after Step 3 if Vercel gives a different URL)*
+   * `PUBLIC_GATEWAY_URL` = temporary `https://placeholder.onrender.com` (you will update this right after `velora-api-gateway` gets its live `.onrender.com` URL)
+   * `GEMINI_API_KEY` = optional Gemini API key
+5. Click **Apply** and wait for all 10 services to build and turn **Live**.
+6. Copy the live HTTPS URL of **`velora-api-gateway`** (e.g. `https://velora-api-gateway-xxxx.onrender.com`) and update `PUBLIC_GATEWAY_URL` in **`velora-shared-env`** (also set `COMPLAINT_UPLOAD_BASE_URL=https://velora-api-gateway-xxxx.onrender.com/uploads` on `velora-complient-service`).
+
+> **Note on Render Free Tier Behavior:**
+> Free web services sleep after 15 minutes of inactivity (~30–60s cold start on first wake-up) and share **750 free hours/month** per workspace. If a downstream service is asleep when Gateway calls it via `hostport`, hit the Gateway once or wake the specific service URL (`https://<service>.onrender.com`) during demos.
+
+### Step 3: Deploy Frontend on Vercel
+1. Go to **https://vercel.com/new** → import `Dinesh20062006/velora-safety-platform`.
+2. Set **Root Directory** = `velora-frontend`, **Framework** = `Vite`, **Build Command** = `npm run build`, **Output Directory** = `dist`.
+3. Set Environment Variables:
+   * `VITE_API_BASE_URL` = `https://<your-render-gateway-url>/api/v1`
+   * `VITE_ML_SERVICE_URL` = `https://<your-render-gateway-url>`
+   * `VITE_GOOGLE_MAPS_API_KEY` = `<your-google-maps-key>`
+4. Click **Deploy**, copy your live Vercel URL, and make sure `CORS_ALLOWED_ORIGINS` in Render's `velora-shared-env` matches it cleanly.
+
+---
+
+## Option A: Single Cloud VM Architecture (Oracle Cloud / Azure for Students)
 
 ```text
 USER / BROWSER (Anywhere)
