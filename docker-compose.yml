@@ -1,0 +1,382 @@
+services:
+  # ============================================================================
+  # 1. PRIVATE MYSQL DATABASE (Persistent Storage, Never Exposed Publicly)
+  # ============================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: velora-mysql
+    restart: unless-stopped
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=100
+      - --performance-schema=OFF
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-velora_db}
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME is required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+    expose:
+      - "3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ============================================================================
+  # 2. PYTHON FASTAPI ML MICROSERVICE (Private Internal Network)
+  # ============================================================================
+  velora-ml-service:
+    build:
+      context: ./velora-ml-service
+      dockerfile: Dockerfile
+    container_name: velora-ml-service
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ============================================================================
+  # 3. SPRING BOOT BACKEND MICROSERVICES (Private Internal Network)
+  # ============================================================================
+  velora-auth-service:
+    build:
+      context: ./velora-backend/velora-auth-service
+      dockerfile: Dockerfile
+    container_name: velora-auth-service
+    restart: unless-stopped
+    expose:
+      - "8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8081"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-user-service:
+    build:
+      context: ./velora-backend/velora-user-service
+      dockerfile: Dockerfile
+    container_name: velora-user-service
+    restart: unless-stopped
+    expose:
+      - "8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      USER_UPLOAD_BASE_URL: ${PUBLIC_GATEWAY_URL:?PUBLIC_GATEWAY_URL is required}/api/v1/files
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    volumes:
+      - user_uploads:/app/uploads/profile-images
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8082"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-safety-service:
+    build:
+      context: ./velora-backend/velora-safety-service
+      dockerfile: Dockerfile
+    container_name: velora-safety-service
+    restart: unless-stopped
+    expose:
+      - "8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      SAFETY_UPLOAD_BASE_URL: ${PUBLIC_GATEWAY_URL:?PUBLIC_GATEWAY_URL is required}/api/v1/files
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    volumes:
+      - safety_uploads:/app/uploads/incident-images
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8083"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-ai-service:
+    build:
+      context: ./velora-backend/velora-ai-service
+      dockerfile: Dockerfile
+    container_name: velora-ai-service
+    restart: unless-stopped
+    expose:
+      - "8084"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8084"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-notification-service:
+    build:
+      context: ./velora-backend/velora-notification-service
+      dockerfile: Dockerfile
+    container_name: velora-notification-service
+    restart: unless-stopped
+    expose:
+      - "8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8085"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-complient-service:
+    build:
+      context: ./velora-backend/velora-complient-service
+      dockerfile: Dockerfile
+    container_name: velora-complient-service
+    restart: unless-stopped
+    expose:
+      - "8088"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      COMPLAINT_UPLOAD_BASE_URL: ${PUBLIC_GATEWAY_URL:?PUBLIC_GATEWAY_URL is required}/uploads
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    volumes:
+      - complaint_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8088"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-police-service:
+    build:
+      context: ./velora-backend/velora-police-service
+      dockerfile: Dockerfile
+    container_name: velora-police-service
+    restart: unless-stopped
+    expose:
+      - "8086"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      SAFETY_SERVICE_URL: http://velora-safety-service:8083
+      COMPLAINT_SERVICE_URL: http://velora-complient-service:8088
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      velora-safety-service:
+        condition: service_healthy
+      velora-complient-service:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8086"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  velora-admin-service:
+    build:
+      context: ./velora-backend/velora-admin-service
+      dockerfile: Dockerfile
+    container_name: velora-admin-service
+    restart: unless-stopped
+    expose:
+      - "8087"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-velora_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      GATEWAY_URL: http://velora-api-gateway:8080
+      AUTH_SERVICE_URL: http://velora-auth-service:8081
+      USER_SERVICE_URL: http://velora-user-service:8082
+      SAFETY_SERVICE_URL: http://velora-safety-service:8083
+      NOTIFICATION_SERVICE_URL: http://velora-notification-service:8085
+      POLICE_SERVICE_URL: http://velora-police-service:8086
+      ML_SERVICE_URL: http://velora-ml-service:8000
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms96m -Xmx224m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      velora-ml-service:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8087"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  # ============================================================================
+  # 4. SPRING CLOUD API GATEWAY (Bound to 127.0.0.1:8080 behind Reverse Proxy)
+  # ============================================================================
+  velora-api-gateway:
+    build:
+      context: ./velora-backend/velora-api-gateway
+      dockerfile: Dockerfile
+    container_name: velora-api-gateway
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AUTH_SERVICE_URL: http://velora-auth-service:8081
+      USER_SERVICE_URL: http://velora-user-service:8082
+      SAFETY_SERVICE_URL: http://velora-safety-service:8083
+      AI_SERVICE_URL: http://velora-ai-service:8084
+      MAP_SERVICE_URL: http://velora-ai-service:8084
+      NOTIFICATION_SERVICE_URL: http://velora-notification-service:8085
+      POLICE_SERVICE_URL: http://velora-police-service:8086
+      ADMIN_SERVICE_URL: http://velora-admin-service:8087
+      COMPLAINT_SERVICE_URL: http://velora-complient-service:8088
+      FILES_SERVICE_URL: http://velora-safety-service:8083
+      ML_SERVICE_URL: http://velora-ml-service:8000
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS is required}
+      VELORA_ENFORCE_JWT: ${VELORA_ENFORCE_JWT:-true}
+      JAVA_OPTS: "-XX:+UseContainerSupport -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    depends_on:
+      velora-auth-service:
+        condition: service_healthy
+      velora-user-service:
+        condition: service_healthy
+      velora-safety-service:
+        condition: service_healthy
+      velora-ai-service:
+        condition: service_healthy
+      velora-notification-service:
+        condition: service_healthy
+      velora-police-service:
+        condition: service_healthy
+      velora-admin-service:
+        condition: service_healthy
+      velora-complient-service:
+        condition: service_healthy
+      velora-ml-service:
+        condition: service_healthy
+    networks:
+      - velora-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+networks:
+  velora-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
+  complaint_uploads:
+    driver: local
+  safety_uploads:
+    driver: local
+  user_uploads:
+    driver: local

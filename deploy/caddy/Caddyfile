@@ -1,0 +1,37 @@
+# ==============================================================================
+# VELORA Reverse Proxy (Caddy 2)
+# Terminates HTTPS automatically via Let's Encrypt and forwards all traffic
+# to the private local Spring Cloud API Gateway (127.0.0.1:8080).
+#
+# Set API_DOMAIN in /etc/caddy/caddy.env (e.g. velora-api.duckdns.org)
+# ==============================================================================
+{$API_DOMAIN} {
+    encode gzip zstd
+
+    # Allow up to 15MB request bodies for evidence/image uploads
+    request_body {
+        max_size 15MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    log {
+        output file /var/log/caddy/velora-api-access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+    }
+}
