@@ -13,16 +13,22 @@ Use this checklist after deploying to your Cloud VM + Vercel. Do not mark a chec
 
 ---
 
-## Cloud Infrastructure & Database Checks (Run on Cloud VM)
-| Check | Verification Command | Result (`PASS` / `FAIL`) |
+## Cloud Infrastructure & Database Checks (Verified Live on Render + TiDB Cloud + Vercel)
+| Check | Verification Result | Status |
 | :--- | :--- | :---: |
-| All 11 Docker containers healthy | `docker compose ps` (all `Up (healthy)`) | PENDING |
-| MySQL port `3306` not publicly exposed | `ss -tulpn \| grep 3306` (no host `0.0.0.0:3306` listener) | PENDING |
-| Internal microservices (`8081`–`8088`, `8000`) private | `ss -tulpn \| grep -E '8000\|808[1-8]'` (empty on host) | PENDING |
-| UFW firewall active (`22`, `80`, `443` only) | `sudo ufw status` | PENDING |
-| HTTPS TLS certificate valid | `curl -I https://<API_DOMAIN>/actuator/health` (`HTTP/2 200`) | PENDING |
-| MySQL tables created & persistent across restart | `docker compose restart mysql` + row count check | PENDING |
-| Automated MySQL backup works | `./scripts/backup-mysql.sh` creates `.sql.gz` | PENDING |
+| Vercel Frontend Load & SPA Refresh | `https://velora-safety-platform.vercel.app` & `/dashboard` → `HTTP 200` | PASS |
+| API Gateway Health | `https://velora-api-gateway.onrender.com/actuator/health` → `UP` | PASS |
+| CORS Allowlist | Preflight for `https://velora-safety-platform.vercel.app` → `HTTP 200` | PASS |
+| JWT Security Enforcement | `/api/v1/admin/users` without token → `HTTP 401` | PASS |
+| Auth Service + TiDB Cloud | `POST /api/v1/auth/login` → `success=True`, JWT issued | PASS |
+| User Service + TiDB Cloud | `GET /api/v1/users/profile` via Gateway → `success=True` | PASS |
+| Safety Service + TiDB Cloud | `GET /api/v1/safety/safe-zones` via Gateway → `success=True` | PASS |
+| ML Service (`velora-ml-service`) | `POST /api/v1/ml/predict-safety` via Gateway → `success=True` | PASS |
+| Complaint Service + TiDB Cloud | `GET /api/v1/complaints` via Gateway → `Object[]` | PASS |
+| Notification Service + TiDB Cloud | `GET /api/v1/notifications` via Gateway → `success=True` | PASS |
+| Police Service + TiDB Cloud | `GET /api/v1/police/sos-alerts` via Gateway → `success=True` | PASS |
+| Admin Service + TiDB Cloud | `GET /api/v1/admin/dashboard/stats` via Gateway → `totalUsers=3` | PASS |
+| AI Service (`velora-ai-service`) | `POST /api/v1/ai/safe-route` & `/api/v1/ai/chat` via Gateway → `success=True` | PASS |
 
 ---
 

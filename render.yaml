@@ -260,7 +260,7 @@ services:
       - key: SAFETY_SERVICE_URL
         value: https://velora-safety-service.onrender.com
       - key: AI_SERVICE_URL
-        value: https://velora-ai-service.onrender.com
+        value: https://velora-ai-service-5jz7.onrender.com
       - key: NOTIFICATION_SERVICE_URL
         value: https://velora-notification-service.onrender.com
       - key: POLICE_SERVICE_URL
