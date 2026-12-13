@@ -37,6 +37,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-ml-service/Dockerfile
     dockerContext: ./velora-ml-service
+    buildFilter:
+      paths:
+        - "velora-ml-service/**"
     healthCheckPath: /
     envVars:
       - fromGroup: velora-shared-env
@@ -52,6 +55,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-auth-service/Dockerfile
     dockerContext: ./velora-backend/velora-auth-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-auth-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -70,6 +76,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-user-service/Dockerfile
     dockerContext: ./velora-backend/velora-user-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-user-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -88,6 +97,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-safety-service/Dockerfile
     dockerContext: ./velora-backend/velora-safety-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-safety-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -106,6 +118,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-ai-service/Dockerfile
     dockerContext: ./velora-backend/velora-ai-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-ai-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -124,6 +139,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-notification-service/Dockerfile
     dockerContext: ./velora-backend/velora-notification-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-notification-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -142,6 +160,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-complient-service/Dockerfile
     dockerContext: ./velora-backend/velora-complient-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-complient-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -160,6 +181,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-police-service/Dockerfile
     dockerContext: ./velora-backend/velora-police-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-police-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -188,6 +212,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-admin-service/Dockerfile
     dockerContext: ./velora-backend/velora-admin-service
+    buildFilter:
+      paths:
+        - "velora-backend/velora-admin-service/**"
     envVars:
       - fromGroup: velora-shared-env
       - key: SPRING_PROFILES_ACTIVE
@@ -236,6 +263,9 @@ services:
     region: singapore
     dockerfilePath: ./velora-backend/velora-api-gateway/Dockerfile
     dockerContext: ./velora-backend/velora-api-gateway
+    buildFilter:
+      paths:
+        - "velora-backend/velora-api-gateway/**"
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: velora-shared-env
