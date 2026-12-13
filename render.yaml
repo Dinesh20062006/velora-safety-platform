@@ -194,16 +194,10 @@ services:
         value: "3"
       - key: JAVA_OPTS
         value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
-      - key: SAFETY_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-safety-service
-          property: hostport
-      - key: COMPLAINT_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-complient-service
-          property: hostport
+      - key: SAFETY_SERVICE_URL
+        value: https://velora-safety-service.onrender.com
+      - key: COMPLAINT_SERVICE_URL
+        value: https://velora-complient-service.onrender.com
 
   - type: web
     name: velora-admin-service
@@ -225,36 +219,20 @@ services:
         value: "3"
       - key: JAVA_OPTS
         value: "-XX:+UseContainerSupport -Xms64m -Xmx288m -XX:MaxMetaspaceSize=112m"
-      - key: AUTH_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-auth-service
-          property: hostport
-      - key: USER_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-user-service
-          property: hostport
-      - key: SAFETY_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-safety-service
-          property: hostport
-      - key: NOTIFICATION_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-notification-service
-          property: hostport
-      - key: POLICE_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-police-service
-          property: hostport
-      - key: ML_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-ml-service
-          property: hostport
+      - key: GATEWAY_URL
+        value: https://velora-api-gateway.onrender.com
+      - key: AUTH_SERVICE_URL
+        value: https://velora-auth-service.onrender.com
+      - key: USER_SERVICE_URL
+        value: https://velora-user-service.onrender.com
+      - key: SAFETY_SERVICE_URL
+        value: https://velora-safety-service.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://velora-notification-service.onrender.com
+      - key: POLICE_SERVICE_URL
+        value: https://velora-police-service.onrender.com
+      - key: ML_SERVICE_URL
+        value: https://velora-ml-service.onrender.com
 
   - type: web
     name: velora-api-gateway
@@ -275,48 +253,21 @@ services:
         value: "8080"
       - key: JAVA_OPTS
         value: "-XX:+UseContainerSupport -Xms96m -Xmx320m -XX:MaxMetaspaceSize=112m"
-      - key: AUTH_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-auth-service
-          property: hostport
-      - key: USER_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-user-service
-          property: hostport
-      - key: SAFETY_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-safety-service
-          property: hostport
-      - key: AI_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-ai-service
-          property: hostport
-      - key: NOTIFICATION_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-notification-service
-          property: hostport
-      - key: POLICE_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-police-service
-          property: hostport
-      - key: ADMIN_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-admin-service
-          property: hostport
-      - key: COMPLAINT_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-complient-service
-          property: hostport
-      - key: ML_SERVICE_HOSTPORT
-        fromService:
-          type: web
-          name: velora-ml-service
-          property: hostport
+      - key: AUTH_SERVICE_URL
+        value: https://velora-auth-service.onrender.com
+      - key: USER_SERVICE_URL
+        value: https://velora-user-service.onrender.com
+      - key: SAFETY_SERVICE_URL
+        value: https://velora-safety-service.onrender.com
+      - key: AI_SERVICE_URL
+        value: https://velora-ai-service.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://velora-notification-service.onrender.com
+      - key: POLICE_SERVICE_URL
+        value: https://velora-police-service.onrender.com
+      - key: ADMIN_SERVICE_URL
+        value: https://velora-admin-service.onrender.com
+      - key: COMPLAINT_SERVICE_URL
+        value: https://velora-complient-service.onrender.com
+      - key: ML_SERVICE_URL
+        value: https://velora-ml-service.onrender.com
